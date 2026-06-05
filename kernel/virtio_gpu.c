@@ -578,3 +578,26 @@ void display_daemon(void)
         acquire(&tickslock);
     }
 }
+
+uint64
+virtio_gpu_fb_size(void)
+{
+    return FB_PAGES * PGSIZE;
+}
+
+int
+virtio_gpu_map(pagetable_t pagetable, uint64 va)
+{
+    for(int i = 0; i < FB_PAGES; i++){
+        if(mappages(pagetable,
+                    va + i * PGSIZE,
+                    PGSIZE,
+                    (uint64)fb[i],
+                    PTE_U | PTE_R | PTE_W) < 0){
+            uvmunmap(pagetable, va, i, 0);
+            return -1;
+        }
+    }
+
+    return 0;
+}

@@ -13,11 +13,7 @@
 	"settings": {},
 
 	// Add the IDs of extensions you want installed when the container is created.
-	"extensions": [
-		"ms-vscode.cpptools-themes",
-		"ms-vscode.cpptools",
-		"vscode-icons-team.vscode-icons"
-	],
+	"extensions": [],
 
 	// Use 'forwardPorts' to make a list of ports inside the container available locally.
 	// "forwardPorts": [],

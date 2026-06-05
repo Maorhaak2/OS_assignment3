@@ -90,6 +90,19 @@ sys_uptime(void)
   return xticks;
 }
 
+static int
+va_range_free(pagetable_t pagetable, uint64 va, uint64 size)
+{
+  for(uint64 a = va; a < va + size; a += PGSIZE){
+    pte_t *pte = walk(pagetable, a, 0);
+
+    if(pte != 0 && (*pte & PTE_V))
+      return 0;
+  }
+
+  return 1;
+}
+
 // sys_flip_display: zero-copy page flip.
 //
 // Syscall argument 0: user virtual address of a page-aligned buffer
@@ -116,5 +129,35 @@ sys_flip_display(void)
 uint64
 sys_map_display(void)
 {
-  return -1;
+  uint64 addr;
+  struct proc *p = myproc();
+  uint64 size = virtio_gpu_fb_size();
+
+  argaddr(0, &addr);
+
+  if(addr == 0){
+    addr = PGROUNDUP(p->sz);
+
+    while(addr + size < MAXVA &&
+          !va_range_free(p->pagetable, addr, size)){
+      addr += PGSIZE;
+    }
+
+    if(addr + size >= MAXVA)
+      return -1;
+  } else {
+    if(addr % PGSIZE != 0)
+      return -1;
+
+    if(addr + size >= MAXVA)
+      return -1;
+
+    if(!va_range_free(p->pagetable, addr, size))
+      return -1;
+  }
+
+  if(virtio_gpu_map(p->pagetable, addr) < 0)
+    return -1;
+
+  return addr;
 }
