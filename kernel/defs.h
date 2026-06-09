@@ -192,6 +192,8 @@ void            virtio_gpu_commit(void);
 void            display_daemon(void);
 uint64          virtio_gpu_fb_size(void);
 int             virtio_gpu_map(pagetable_t, uint64);
+int             virtio_gpu_flip(uint64 *);
+int             virtio_gpu_fb_pages(void);
 
 // number of elements in fixed-size array
 #define NELEM(x) (sizeof(x)/sizeof((x)[0]))

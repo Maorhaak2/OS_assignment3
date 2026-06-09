@@ -601,3 +601,27 @@ virtio_gpu_map(pagetable_t pagetable, uint64 va)
 
     return 0;
 }
+
+int
+virtio_gpu_flip(uint64 *pages)
+{
+    static struct virtio_gpu_mem_entry entries[FB_PAGES];
+
+    for(int i = 0; i < FB_PAGES; i++){
+        entries[i].addr = pages[i];
+        entries[i].length = PGSIZE;
+        entries[i].padding = 0;
+    }
+
+    gpu_cmd_detach();
+    gpu_cmd_attach(entries, FB_PAGES);
+    gpu_transfer_flush();
+
+    return 0;
+}
+
+int
+virtio_gpu_fb_pages(void)
+{
+    return FB_PAGES;
+}

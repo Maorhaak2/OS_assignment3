@@ -114,8 +114,39 @@ va_range_free(pagetable_t pagetable, uint64 va, uint64 size)
 uint64
 sys_flip_display(void)
 {
-  return -1;
+  uint64 addr;
+  struct proc *p = myproc();
+  int pages_count = virtio_gpu_fb_pages();
+
+  argaddr(0, &addr);
+
+  if(addr % PGSIZE != 0)
+    return -1;
+
+  uint64 *pages = (uint64 *)kalloc();
+  if(pages == 0)
+    return -1;
+
+  for(int i = 0; i < pages_count; i++){
+    uint64 pa = walkaddr(p->pagetable, addr + i * PGSIZE);
+
+    if(pa == 0){
+      kfree(pages);
+      return -1;
+    }
+
+    pages[i] = pa;
+  }
+
+  if(virtio_gpu_flip(pages) < 0){
+    kfree(pages);
+    return -1;
+  }
+
+  kfree(pages);
+  return 0;
 }
+
 
 // sys_map_display: map the GPU's kernel framebuffer pages (fb[]) directly
 // into the calling process's address space with PTE_U|PTE_R|PTE_W.
@@ -158,6 +189,10 @@ sys_map_display(void)
 
   if(virtio_gpu_map(p->pagetable, addr) < 0)
     return -1;
+  
+  p->display_va = addr;
+  p->display_mapped = 1;
 
   return addr;
 }
+
